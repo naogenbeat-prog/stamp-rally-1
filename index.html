@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>デジタルスタンプ帳</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ai: #16223f;         /* 藍色 背景 */
+    --ai-deep: #0e1730;
+    --washi: #f4ecd8;      /* 和紙 */
+    --washi-dim: #d8cdae;
+    --shu: #c8362a;        /* 朱色 スタンプ */
+    --shu-dim: #8f271f;
+    --gold: #c9a24b;
+    --line: rgba(244,236,216,0.16);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 20% 0%, rgba(201,162,75,0.10), transparent 45%),
+      radial-gradient(circle at 100% 100%, rgba(200,54,42,0.08), transparent 40%),
+      var(--ai);
+    color:var(--washi);
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:32px 16px 60px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .stage{width:100%;max-width:420px;position:relative;}
+
+  /* ---------- header ---------- */
+  .eyebrow{
+    font-size:12px;letter-spacing:0.28em;color:var(--gold);
+    text-align:center;margin-bottom:6px;font-weight:700;
+  }
+  h1{
+    font-family:'Shippori Mincho',serif;
+    font-weight:800;
+    font-size:26px;
+    text-align:center;
+    margin:0 0 4px;
+    letter-spacing:0.04em;
+  }
+  .sub{
+    text-align:center;color:var(--washi-dim);font-size:12.5px;margin-bottom:28px;
+  }
+
+  /* ---------- card ---------- */
+  .card{
+    background:linear-gradient(180deg, rgba(244,236,216,0.05), rgba(244,236,216,0.02));
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:28px 22px 24px;
+    position:relative;
+    overflow:hidden;
+  }
+  .card::before{
+    content:"";position:absolute;inset:0;
+    background-image:repeating-linear-gradient(135deg, rgba(244,236,216,0.025) 0 2px, transparent 2px 26px);
+    pointer-events:none;
+  }
+
+  /* ---------- ring ---------- */
+  .ring-wrap{display:flex;justify-content:center;margin-bottom:22px;}
+  .ring-num{
+    font-family:'Shippori Mincho',serif;font-weight:800;font-size:30px;fill:var(--washi);
+  }
+  .ring-label{font-size:10px;fill:var(--washi-dim);letter-spacing:0.15em;}
+
+  /* ---------- stamp row ---------- */
+  .stamps{
+    display:flex;justify-content:center;gap:22px;margin:6px 0 26px;
+  }
+  .stamp-slot{display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .stamp-circle{
+    width:58px;height:58px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Shippori Mincho',serif;font-size:22px;font-weight:800;
+    border:1.5px dashed var(--washi-dim);
+    color:var(--washi-dim);
+    transition:transform .5s cubic-bezier(.2,1.4,.4,1), border-color .3s, color .3s, background .3s;
+  }
+  .stamp-slot.done .stamp-circle{
+    border:2px solid var(--shu);
+    color:var(--washi);
+    background:
+      radial-gradient(circle at 30% 30%, rgba(200,54,42,0.9), rgba(200,54,42,0.75) 60%, rgba(200,54,42,0.55) 100%);
+    box-shadow:0 0 0 3px rgba(200,54,42,0.12), inset 0 0 12px rgba(0,0,0,0.25);
+    transform:scale(1.06) rotate(-4deg);
+  }
+  .stamp-slot .name{font-size:10.5px;color:var(--washi-dim);letter-spacing:0.05em;}
+  .stamp-slot.done .name{color:var(--gold);}
+
+  /* ---------- sim buttons ---------- */
+  .sim-title{
+    font-size:10.5px;color:var(--washi-dim);text-align:center;
+    letter-spacing:0.12em;margin:2px 0 10px;
+  }
+  .sim-row{display:flex;gap:8px;margin-bottom:6px;}
+  .sim-btn{
+    flex:1;padding:10px 4px;border-radius:10px;
+    border:1px solid var(--line);background:rgba(244,236,216,0.04);
+    color:var(--washi-dim);font-size:11.5px;font-family:inherit;cursor:pointer;
+    transition:background .2s, color .2s, border-color .2s;
+  }
+  .sim-btn:hover{background:rgba(244,236,216,0.09);color:var(--washi);}
+  .sim-btn:disabled{opacity:0.35;cursor:default;}
+  .sim-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+
+  .divider{height:1px;background:var(--line);margin:22px 0 18px;}
+
+  .cta{
+    width:100%;padding:15px;border-radius:12px;border:none;
+    font-family:'Shippori Mincho',serif;font-weight:800;font-size:15.5px;
+    letter-spacing:0.06em;cursor:pointer;
+    background:linear-gradient(180deg, var(--shu), var(--shu-dim));
+    color:var(--washi);
+    box-shadow:0 8px 20px rgba(200,54,42,0.28);
+    transition:transform .15s, box-shadow .15s;
+  }
+  .cta:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(200,54,42,0.36);}
+  .cta:focus-visible{outline:2px solid var(--gold);outline-offset:3px;}
+  .cta[hidden]{display:none;}
+
+  .hint{text-align:center;font-size:11.5px;color:var(--washi-dim);margin-top:10px;}
+
+  .reset-link{
+    display:block;text-align:center;margin-top:26px;font-size:10.5px;
+    color:rgba(244,236,216,0.28);text-decoration:underline;cursor:pointer;background:none;border:none;
+    font-family:inherit;width:100%;
+  }
+
+  /* ---------- overlay ---------- */
+  .overlay{
+    position:fixed;inset:0;background:var(--ai-deep);
+    display:flex;align-items:center;justify-content:center;
+    padding:24px;z-index:50;
+    opacity:0;pointer-events:none;transition:opacity .35s;
+  }
+  .overlay.open{opacity:1;pointer-events:auto;}
+  .overlay-inner{width:100%;max-width:380px;text-align:center;}
+
+  .overlay-title{font-family:'Shippori Mincho',serif;font-size:19px;margin-bottom:6px;}
+  .overlay-sub{font-size:12px;color:var(--washi-dim);margin-bottom:36px;}
+
+  /* swipe track */
+  .swipe-track{
+    position:relative;height:56px;border-radius:28px;
+    background:rgba(244,236,216,0.06);border:1px solid var(--line);
+    overflow:hidden;
+  }
+  .swipe-fill{
+    position:absolute;left:0;top:0;bottom:0;width:0%;
+    background:linear-gradient(90deg, rgba(200,54,42,0.35), rgba(200,54,42,0.15));
+  }
+  .swipe-text{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:12.5px;letter-spacing:0.1em;color:var(--washi-dim);pointer-events:none;
+  }
+  .swipe-handle{
+    position:absolute;top:3px;left:3px;width:50px;height:50px;border-radius:50%;
+    background:linear-gradient(180deg, var(--shu), var(--shu-dim));
+    display:flex;align-items:center;justify-content:center;color:var(--washi);
+    font-size:18px;touch-action:none;cursor:grab;
+    box-shadow:0 4px 14px rgba(0,0,0,0.35);
+  }
+
+  /* proof card */
+  .proof{display:none;}
+  .proof.show{display:block;}
+  .seal-wrap{position:relative;width:180px;height:180px;margin:0 auto 22px;}
+  .seal-ring{position:absolute;inset:0;}
+  .seal-ring circle{fill:none;stroke:var(--gold);stroke-width:1;opacity:0.35;}
+  .seal-ring .tick{stroke:var(--gold);stroke-width:2;}
+  .seal-core{
+    position:absolute;inset:16px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #d84334, var(--shu) 55%, var(--shu-dim) 100%);
+    display:flex;align-items:center;justify-content:center;flex-direction:column;
+    box-shadow:inset 0 0 24px rgba(0,0,0,0.3), 0 0 30px rgba(200,54,42,0.25);
+    transform:scale(0.6) rotate(-8deg);opacity:0;
+    transition:transform .6s cubic-bezier(.2,1.5,.3,1), opacity .5s;
+  }
+  .seal-core.in{transform:scale(1) rotate(-4deg);opacity:1;}
+  .seal-core .kanji{font-family:'Shippori Mincho',serif;font-weight:800;font-size:34px;line-height:1;}
+  .seal-core .en{font-size:9px;letter-spacing:0.2em;margin-top:4px;opacity:0.8;}
+
+  .live-clock{
+    font-variant-numeric:tabular-nums;font-size:13px;color:var(--gold);
+    letter-spacing:0.08em;margin-bottom:4px;
+  }
+  .live-note{font-size:10.5px;color:var(--washi-dim);margin-bottom:30px;}
+
+  .staff-zone{
+    border-top:1px solid var(--line);padding-top:16px;margin-top:8px;
+  }
+  .staff-btn{
+    width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);
+    background:rgba(244,236,216,0.03);color:var(--washi-dim);font-size:11.5px;
+    font-family:inherit;letter-spacing:0.08em;cursor:pointer;position:relative;overflow:hidden;
+  }
+  .staff-btn .fill{
+    position:absolute;left:0;top:0;bottom:0;width:0%;background:rgba(201,162,75,0.25);
+  }
+  .staff-btn.armed{color:var(--washi);}
+
+  .close-x{
+    position:absolute;top:18px;right:18px;background:none;border:none;color:var(--washi-dim);
+    font-size:22px;cursor:pointer;line-height:1;
+  }
+
+  /* ---------- redeemed / used screen ---------- */
+  .used-screen{display:none;text-align:center;padding:40px 6px 10px;}
+  .used-screen.show{display:block;}
+  .used-seal{
+    width:120px;height:120px;margin:0 auto 20px;border-radius:50%;
+    border:2px solid var(--washi-dim);display:flex;align-items:center;justify-content:center;
+    font-family:'Shippori Mincho',serif;font-size:22px;color:var(--washi-dim);
+    transform:rotate(-6deg);
+  }
+  .used-date{font-size:11px;color:var(--washi-dim);margin-top:4px;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition-duration:0.01ms !important;animation-duration:0.01ms !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+
+  <div id="homeScreen">
+    <div class="eyebrow">STAMP RALLY</div>
+    <h1>デジタルスタンプ帳</h1>
+    <div class="sub">3か所のNFCタグにスマホをかざして集めよう</div>
+
+    <div class="card">
+      <div class="ring-wrap">
+        <svg width="150" height="150" viewBox="0 0 150 150">
+          <circle cx="75" cy="75" r="62" fill="none" stroke="rgba(244,236,216,0.10)" stroke-width="10"/>
+          <circle id="progressRing" cx="75" cy="75" r="62" fill="none" stroke="#c8362a" stroke-width="10"
+                  stroke-linecap="round" stroke-dasharray="389.6" stroke-dashoffset="389.6"
+                  transform="rotate(-90 75 75)" style="transition:stroke-dashoffset .6s cubic-bezier(.3,1,.4,1);"/>
+          <text x="75" y="70" text-anchor="middle" class="ring-num" id="ringNum">0 / 3</text>
+          <text x="75" y="90" text-anchor="middle" class="ring-label">達成率</text>
+        </svg>
+      </div>
+
+      <div class="stamps" id="stampsRow"></div>
+
+      <div class="divider"></div>
+
+      <div class="sim-title">— NFCタップをシミュレート —</div>
+      <div class="sim-row" id="simRow"></div>
+      <div class="hint">実際の運用ではNFCタグをスマホにかざすとこの動作が自動で起きます</div>
+
+      <div class="divider"></div>
+
+      <button class="cta" id="completeBtn" hidden>コンプリート画面を開く</button>
+      <div class="hint" id="lockedHint">3か所すべてタップすると開きます</div>
+
+      <button class="reset-link" id="resetBtn">（デモ用）進行状況をリセット</button>
+    </div>
+  </div>
+
+  <div id="usedWrap" class="card used-screen">
+    <div class="used-seal">使用済</div>
+    <div class="sub" style="margin-bottom:0;">この端末はすでに特典を受け取り済みです</div>
+    <div class="used-date" id="usedDate"></div>
+    <button class="reset-link" id="resetBtn2" style="margin-top:26px;">（デモ用）進行状況をリセット</button>
+  </div>
+
+</div>
+
+<!-- overlay -->
+<div class="overlay" id="overlay">
+  <button class="close-x" id="closeOverlay" aria-label="閉じる">×</button>
+  <div class="overlay-inner">
+
+    <div id="swipeStage">
+      <div class="overlay-title">コンプリート達成</div>
+      <div class="overlay-sub">スワイプして完了カードを開封してください</div>
+      <div class="swipe-track" id="swipeTrack">
+        <div class="swipe-fill" id="swipeFill"></div>
+        <div class="swipe-text">→ スワイプして開ける</div>
+        <div class="swipe-handle" id="swipeHandle">→</div>
+      </div>
+    </div>
+
+    <div class="proof" id="proofStage">
+      <div class="seal-wrap">
+        <svg class="seal-ring" viewBox="0 0 180 180">
+          <circle cx="90" cy="90" r="86"/>
+          <circle id="liveTick" class="tick" cx="90" cy="90" r="86" fill="none"
+                  stroke-dasharray="10 530" stroke-dashoffset="0" stroke-linecap="round"/>
+        </svg>
+        <div class="seal-core" id="sealCore">
+          <div class="kanji">達成</div>
+          <div class="en">COMPLETE</div>
+        </div>
+      </div>
+
+      <div class="live-clock" id="liveClock">--:--:--</div>
+      <div class="live-note">この時刻表示はリアルタイムで動いています（画面写真では無効）</div>
+
+      <div class="staff-zone">
+        <button class="staff-btn" id="staffBtn">
+          <span class="fill" id="staffFill"></span>
+          <span style="position:relative;">▲ 店員はここを長押しして確認</span>
+        </button>
+        <div class="hint" style="margin-top:10px;">確認すると、このスマホでは二度と本画面を開けなくなります</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  const LOCATIONS = [
+    {id:1, name:'一'},
+    {id:2, name:'二'},
+    {id:3, name:'三'}
+  ];
+  const STORAGE_KEY = 'stamp-rally-state';
+  let state = { stamps: [], redeemed: false, redeemedAt: null };
+
+  const homeScreen = document.getElementById('homeScreen');
+  const usedWrap = document.getElementById('usedWrap');
+  const stampsRow = document.getElementById('stampsRow');
+  const simRow = document.getElementById('simRow');
+  const progressRing = document.getElementById('progressRing');
+  const ringNum = document.getElementById('ringNum');
+  const completeBtn = document.getElementById('completeBtn');
+  const lockedHint = document.getElementById('lockedHint');
+  const overlay = document.getElementById('overlay');
+  const swipeStage = document.getElementById('swipeStage');
+  const proofStage = document.getElementById('proofStage');
+  const swipeTrack = document.getElementById('swipeTrack');
+  const swipeHandle = document.getElementById('swipeHandle');
+  const swipeFill = document.getElementById('swipeFill');
+  const sealCore = document.getElementById('sealCore');
+  const liveClock = document.getElementById('liveClock');
+  const liveTick = document.getElementById('liveTick');
+  const staffBtn = document.getElementById('staffBtn');
+  const staffFill = document.getElementById('staffFill');
+  const usedDate = document.getElementById('usedDate');
+
+  const CIRC = 2 * Math.PI * 62;
+
+  async function loadState(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){ state = JSON.parse(raw); }
+    }catch(e){ /* no saved state yet */ }
+  }
+  async function saveState(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch(e){ console.error('保存に失敗しました', e); }
+  }
+
+  function applyIncomingTap(){
+    const params = new URLSearchParams(window.location.search);
+    const loc = parseInt(params.get('loc'), 10);
+    if(LOCATIONS.some(l => l.id === loc) && !state.redeemed){
+      if(!state.stamps.includes(loc)){
+        state.stamps.push(loc);
+      }
+      history.replaceState(null, '', window.location.pathname);
+      return true;
+    }
+    return false;
+  }
+
+  function renderStampSlots(){
+    stampsRow.innerHTML = '';
+    LOCATIONS.forEach(loc => {
+      const done = state.stamps.includes(loc.id);
+      const slot = document.createElement('div');
+      slot.className = 'stamp-slot' + (done ? ' done' : '');
+      slot.innerHTML = `<div class="stamp-circle">${loc.name}</div><div class="name">地点${loc.id}</div>`;
+      stampsRow.appendChild(slot);
+    });
+  }
+
+  function renderSimButtons(){
+    simRow.innerHTML = '';
+    LOCATIONS.forEach(loc => {
+      const done = state.stamps.includes(loc.id);
+      const btn = document.createElement('button');
+      btn.className = 'sim-btn';
+      btn.textContent = done ? `地点${loc.id} 済` : `地点${loc.id}をタップ`;
+      btn.disabled = done || state.redeemed;
+      btn.addEventListener('click', () => simulateTap(loc.id));
+      simRow.appendChild(btn);
+    });
+  }
+
+  function renderRing(){
+    const n = state.stamps.length;
+    const offset = CIRC * (1 - n/3);
+    progressRing.style.strokeDasharray = CIRC;
+    progressRing.style.strokeDashoffset = offset;
+    ringNum.textContent = `${n} / 3`;
+  }
+
+  function renderComplete(){
+    const done = state.stamps.length >= 3;
+    completeBtn.hidden = !done;
+    lockedHint.style.display = done ? 'none' : 'block';
+  }
+
+  function renderHome(){
+    if(state.redeemed){
+      homeScreen.style.display = 'none';
+      usedWrap.classList.add('show');
+      usedDate.textContent = state.redeemedAt ? `確認日時：${state.redeemedAt}` : '';
+      return;
+    }
+    homeScreen.style.display = 'block';
+    usedWrap.classList.remove('show');
+    renderStampSlots();
+    renderSimButtons();
+    renderRing();
+    renderComplete();
+  }
+
+  async function simulateTap(id){
+    if(state.redeemed) return;
+    // 実運用ではNFCタグが ?loc=1 のようなURLを開く。ここではその挙動を再現する。
+    const url = new URL(window.location.href);
+    url.searchParams.set('loc', id);
+    window.location.href = url.toString();
+  }
+
+  document.getElementById('resetBtn').addEventListener('click', resetState);
+  document.getElementById('resetBtn2').addEventListener('click', resetState);
+  async function resetState(){
+    state = { stamps: [], redeemed: false, redeemedAt: null };
+    await saveState();
+    renderHome();
+  }
+
+  completeBtn.addEventListener('click', openOverlay);
+  document.getElementById('closeOverlay').addEventListener('click', closeOverlay);
+
+  function openOverlay(){
+    overlay.classList.add('open');
+    swipeStage.style.display = 'block';
+    proofStage.classList.remove('show');
+    resetSwipe();
+  }
+  function closeOverlay(){
+    overlay.classList.remove('open');
+    stopLiveProof();
+  }
+
+  // ---- swipe interaction ----
+  let dragging = false, startX = 0, trackWidth = 0, maxX = 0;
+  function resetSwipe(){
+    swipeHandle.style.transform = 'translateX(0px)';
+    swipeFill.style.width = '0%';
+  }
+  function pointerDown(e){
+    dragging = true;
+    startX = (e.touches ? e.touches[0].clientX : e.clientX);
+    trackWidth = swipeTrack.getBoundingClientRect().width;
+    maxX = trackWidth - 56;
+    swipeHandle.style.cursor = 'grabbing';
+  }
+  function pointerMove(e){
+    if(!dragging) return;
+    const x = (e.touches ? e.touches[0].clientX : e.clientX);
+    let dx = Math.min(Math.max(x - startX, 0), maxX);
+    swipeHandle.style.transform = `translateX(${dx}px)`;
+    swipeFill.style.width = `${(dx/maxX)*100}%`;
+    if(dx >= maxX * 0.92){
+      dragging = false;
+      revealProof();
+    }
+  }
+  function pointerUp(){
+    if(!dragging) return;
+    dragging = false;
+    resetSwipe();
+    swipeHandle.style.cursor = 'grab';
+  }
+  swipeHandle.addEventListener('mousedown', pointerDown);
+  swipeHandle.addEventListener('touchstart', pointerDown, {passive:true});
+  window.addEventListener('mousemove', pointerMove);
+  window.addEventListener('touchmove', pointerMove, {passive:true});
+  window.addEventListener('mouseup', pointerUp);
+  window.addEventListener('touchend', pointerUp);
+
+  // ---- proof reveal + live anti-screenshot elements ----
+  let liveTimer = null, tickAngle = 0, tickRAF = null;
+  function revealProof(){
+    swipeStage.style.display = 'none';
+    proofStage.classList.add('show');
+    requestAnimationFrame(() => sealCore.classList.add('in'));
+    startLiveProof();
+  }
+  function startLiveProof(){
+    updateClock();
+    liveTimer = setInterval(updateClock, 1000);
+    animateTick();
+  }
+  function stopLiveProof(){
+    if(liveTimer) clearInterval(liveTimer);
+    if(tickRAF) cancelAnimationFrame(tickRAF);
+    sealCore.classList.remove('in');
+  }
+  function updateClock(){
+    const d = new Date();
+    const p = n => String(n).padStart(2,'0');
+    liveClock.textContent = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  }
+  function animateTick(){
+    tickAngle = (tickAngle + 1.4) % 360;
+    liveTick.setAttribute('transform', `rotate(${tickAngle} 90 90)`);
+    tickRAF = requestAnimationFrame(animateTick);
+  }
+
+  // ---- staff long-press confirm ----
+  let pressTimer = null, pressStart = 0;
+  const PRESS_MS = 900;
+  function startPress(){
+    pressStart = Date.now();
+    staffBtn.classList.add('armed');
+    pressTimer = setInterval(() => {
+      const pct = Math.min(100, ((Date.now()-pressStart)/PRESS_MS)*100);
+      staffFill.style.width = pct + '%';
+      if(pct >= 100){ confirmRedeem(); }
+    }, 30);
+  }
+  function endPress(){
+    clearInterval(pressTimer);
+    staffFill.style.width = '0%';
+    staffBtn.classList.remove('armed');
+  }
+  staffBtn.addEventListener('mousedown', startPress);
+  staffBtn.addEventListener('touchstart', startPress, {passive:true});
+  ['mouseup','mouseleave','touchend','touchcancel'].forEach(evt =>
+    staffBtn.addEventListener(evt, endPress)
+  );
+
+  async function confirmRedeem(){
+    clearInterval(pressTimer);
+    const d = new Date();
+    const p = n => String(n).padStart(2,'0');
+    state.redeemed = true;
+    state.redeemedAt = `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    await saveState();
+    stopLiveProof();
+    closeOverlay();
+    renderHome();
+  }
+
+  // ---- init ----
+  (async function init(){
+    await loadState();
+    applyIncomingTap();
+    await saveState();
+    renderHome();
+  })();
+})();
+</script>
+
+</body>
+</html>
